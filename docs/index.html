@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClaimCheck — The “Is This Claim True?” Layer for GenLayer</title>
+<meta name="description" content="ClaimCheck turns any factual claim plus public sources into an on-chain consensus verdict that any contract can read with one call.">
+<style>
+  :root{
+    --ink:#0B1120; --ink2:#101828; --card:#131E33; --line:#24314D;
+    --parchment:#F5EEDF; --muted:#9AA7C2; --gold:#D9A62E; --gold2:#B8891F;
+    --green:#3FA46A; --red:#C4503C; --amber:#C98A2D;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--ink);color:var(--parchment);font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.6}
+  a{color:var(--gold);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1020px;margin:0 auto;padding:0 22px}
+  header{padding:64px 0 40px;text-align:center;border-bottom:1px solid var(--line)}
+  header img{width:104px;height:104px;border-radius:22px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:46px;letter-spacing:.5px;margin:18px 0 6px}
+  .tagline{font-size:19px;color:var(--parchment);max-width:720px;margin:0 auto}
+  .sub{color:var(--muted);margin-top:10px;font-size:15px}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;margin-top:20px;font-family:Consolas,Menlo,monospace;font-size:13px;color:var(--parchment)}
+  .chip button{background:var(--gold);border:none;color:#14100a;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:600}
+  .btns{margin-top:22px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;padding:11px 22px;border-radius:10px;font-weight:600;font-size:15px}
+  .btn-gold{background:var(--gold);color:#14100a}
+  .btn-gold:hover{background:var(--gold2);text-decoration:none}
+  .btn-ghost{border:1px solid var(--line);color:var(--parchment)}
+  .btn-ghost:hover{text-decoration:none;border-color:var(--gold)}
+  .status{margin:26px auto 0;max-width:720px;background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-size:14px;color:var(--muted);display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);display:inline-block;vertical-align:middle}
+  .dot.ok{background:var(--green)}
+  section{padding:46px 0 6px}
+  h2{font-family:Georgia,"Times New Roman",serif;font-size:29px;margin-bottom:8px}
+  .lead{color:var(--muted);max-width:760px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .card h3{font-size:17px;margin-bottom:6px;color:var(--gold)}
+  .card p{font-size:14.5px;color:var(--muted)}
+  .steps{counter-reset:step;margin-top:20px;display:grid;gap:14px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;gap:16px}
+  .step .n{counter-increment:step;flex:0 0 38px;height:38px;border-radius:50%;background:var(--gold);color:#14100a;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .step h3{font-size:16.5px;margin-bottom:3px}
+  .step p,.step li{font-size:14.5px;color:var(--muted)}
+  .step ul{margin:6px 0 0 18px}
+  code{font-family:Consolas,Menlo,monospace;font-size:13px;background:#0A0F1D;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--parchment)}
+  .verdicts{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+  .v{flex:1;min-width:200px;border-radius:12px;padding:16px 18px;border:1px solid var(--line);background:var(--card)}
+  .v b{font-size:16px;letter-spacing:.4px}
+  .v p{font-size:14px;color:var(--muted);margin-top:4px}
+  .v.s b{color:var(--green)} .v.r b{color:var(--red)} .v.u b{color:var(--amber)}
+  footer{margin-top:56px;border-top:1px solid var(--line);padding:26px 0 44px;color:var(--muted);font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <img src="logo.png" alt="ClaimCheck logo">
+    <h1>ClaimCheck</h1>
+    <p class="tagline">The “is this claim true?” layer for GenLayer. Submit a factual claim with public sources, and validator consensus returns a verdict any contract can read with one call.</p>
+    <p class="sub">A reusable Intelligent Contract primitive — no single resolver, no admin key, no oracle feed to trust.</p>
+    <div class="chip"><span id="addr">0xEE41E6136c9655fC222cBC24937A8DE223c674CE</span><button onclick="copyAddr()">Copy</button></div>
+    <div class="btns">
+      <a class="btn btn-gold" href="https://explorer-studio.genlayer.com/address/0xEE41E6136c9655fC222cBC24937A8DE223c674CE">View contract on the explorer</a>
+      <a class="btn btn-ghost" href="https://github.com/jkislew/claimcheck-oracle">Source code on GitHub</a>
+    </div>
+    <div class="status"><span><span class="dot" id="netDot"></span> GenLayer Studionet: <b id="netStatus" style="color:var(--parchment)">checking…</b></span><span id="netBlock"></span></div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>The problem</h2>
+    <p class="lead">On-chain applications constantly need real-world facts: did the proposal pass, did the product ship, was the event reported? Today those answers come from one server, one admin key, or one maintainer's availability — a single point of trust inside otherwise trust-minimized systems. ClaimCheck replaces that single point with a network verdict over public evidence.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div>
+        <h3>Submit</h3>
+        <p>Anyone calls <code>submit_claim(claim_text, sources_json)</code> with a claim of 10–500 characters and 1–3 public source URLs. The claim receives the next sequential id and starts <b>OPEN</b>.</p>
+      </div></div>
+      <div class="step"><div class="n">2</div><div>
+        <h3>Judge</h3>
+        <p>Anyone calls <code>judge_claim(id)</code>. Validators independently fetch the sources and classify each source's stance — supports, refutes, or silent — with a short evidence quote. A deterministic gate derives the verdict from the agreed stances, and the full stance and quote trail is stored on-chain.</p>
+      </div></div>
+      <div class="step"><div class="n">3</div><div>
+        <h3>Challenge</h3>
+        <p>A judged claim may be challenged exactly once via <code>challenge_claim(id, extra_sources_json)</code>, with at least one new source. The claim is re-judged over the combined set — original sources are re-read, so a corrected or retracted story is re-classified — and the verdict may flip. After that the claim is <b>FINAL</b>.</p>
+      </div></div>
+      <div class="step"><div class="n">4</div><div>
+        <h3>Consume</h3>
+        <p>Any contract or frontend reads the result with one view call: <code>get_verdict(id)</code>. The full record, including the audit trail, is available via <code>get_claim(id)</code>.</p>
+      </div></div>
+    </div>
+    <div class="verdicts">
+      <div class="v s"><b>SUPPORTED</b><p>The agreed source stances back the claim.</p></div>
+      <div class="v r"><b>REFUTED</b><p>The agreed source stances contradict the claim.</p></div>
+      <div class="v u"><b>UNRESOLVED</b><p>Sources are silent, split, or insufficient — the contract says so instead of guessing.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Who reuses this</h2>
+    <div class="grid">
+      <div class="card"><h3>Prediction markets</h3><p>Resolve markets on real-world statements by reading <code>get_verdict</code> instead of appointing a single resolver.</p></div>
+      <div class="card"><h3>Parametric insurance</h3><p>Trigger payouts on publicly reported events once a claim about the event reaches SUPPORTED.</p></div>
+      <div class="card"><h3>Bounty and grant gates</h3><p>Release a prize only when a claim about the delivered milestone checks out against public sources.</p></div>
+      <div class="card"><h3>News and content tagging</h3><p>Tag articles, posts, or dataset entries with a network-produced verdict instead of a platform's private label.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Try it yourself</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div>
+        <h3>Connect a wallet</h3>
+        <p>Open <a href="https://studio.genlayer.com">GenLayer Studio</a> and connect a wallet funded with test GEN on Studionet.</p>
+      </div></div>
+      <div class="step"><div class="n">2</div><div>
+        <h3>Open the contract</h3>
+        <p>Load the deployed ClaimCheck contract at <code>0xEE41E6136c9655fC222cBC24937A8DE223c674CE</code> — the same address linked on the <a href="https://explorer-studio.genlayer.com/address/0xEE41E6136c9655fC222cBC24937A8DE223c674CE">explorer</a>.</p>
+      </div></div>
+      <div class="step"><div class="n">3</div><div>
+        <h3>Submit and judge a claim</h3>
+        <p>Call <code>submit_claim</code> with a checkable claim and 1–3 public source URLs, note the returned claim id, then call <code>judge_claim(id)</code> and wait for validator consensus to finalize.</p>
+      </div></div>
+      <div class="step"><div class="n">4</div><div>
+        <h3>Read the verdict</h3>
+        <p>Call <code>get_verdict(id)</code> — you should see SUPPORTED, REFUTED, or UNRESOLVED — and <code>get_claim(id)</code> for the per-source stance and evidence-quote trail behind it. <code>get_claim_count()</code> has increased by one.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    ClaimCheck — an open-source GenLayer Intelligent Contract by <a href="https://github.com/jkislew">jkislew</a>.<br>
+    Contract: <a href="https://explorer-studio.genlayer.com/address/0xEE41E6136c9655fC222cBC24937A8DE223c674CE">explorer-studio.genlayer.com</a> · Code: <a href="https://github.com/jkislew/claimcheck-oracle">github.com/jkislew/claimcheck-oracle</a>
+  </div>
+</footer>
+
+<script>
+function copyAddr(){
+  navigator.clipboard.writeText("0xEE41E6136c9655fC222cBC24937A8DE223c674CE");
+}
+async function rpc(method, params){
+  const r = await fetch("https://studio.genlayer.com/api", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({jsonrpc:"2.0", id:1, method:method, params:params})});
+  const j = await r.json(); return j.result;
+}
+(async function(){
+  try{
+    const chain = await rpc("eth_chainId", []);
+    const block = await rpc("eth_blockNumber", []);
+    document.getElementById("netDot").className = "dot ok";
+    document.getElementById("netStatus").textContent = "live · chain " + parseInt(chain, 16);
+    document.getElementById("netBlock").textContent = "· latest block " + parseInt(block, 16).toLocaleString("en-US");
+  }catch(e){
+    document.getElementById("netStatus").textContent = "status unavailable — see the explorer link above";
+  }
+})();
+</script>
+</body>
+</html>
